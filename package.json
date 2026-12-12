@@ -10,7 +10,7 @@
     "type": "module",
     "scripts": {
         "dev": "vite --host 127.0.0.1",
-        "build": "vite build",
+        "build": "vite build && bun run audit:site",
         "preview": "vite preview --host 127.0.0.1",
         "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
         "audit:copy": "node scripts/audit-copy.mjs",

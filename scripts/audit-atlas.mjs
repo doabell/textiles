@@ -211,6 +211,25 @@ try {
     );
     const records = getTradeRecords();
     const entries = buildAtlas(records, archiveItems, textiles, originalTextileMedia);
+    const { load: loadAtlas } = await server.ssrLoadModule("/src/routes/atlas/+page.server.ts");
+    const recordRoute = await server.ssrLoadModule(
+        "/src/routes/atlas/records/[id].json/+server.ts",
+    );
+    const { allRecordParts } = loadAtlas();
+    const files = new Set(recordRoute.entries().map(({ id }) => id));
+    assert.ok(!files.has("all"));
+    assert.ok(allRecordParts.length > 1);
+    assert.equal(files.size, entries.length + allRecordParts.length);
+    for (const entry of entries) assert.ok(files.has(entry.id));
+    let offset = 0;
+    for (const id of allRecordParts) {
+        assert.ok(files.has(id));
+        const response = await recordRoute.GET({ params: { id } });
+        const part = await response.json();
+        assert.ok(part.length > 0);
+        for (const record of part) assert.deepEqual(record, records[offset++]);
+    }
+    assert.equal(offset, records.length);
     const years = atlasYears(records);
     assert.equal(years[0], 1699);
     assert.equal(years.at(-1), 1724);

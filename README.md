@@ -36,8 +36,8 @@ bun run audit:copy  # Original content and five-word interface copy
 bun run audit:atlas # Verify Atlas coverage, routes, and exports
 bun run audit:atlas-selection # Verify filters, dates, and comparison measures
 bun run audit:data  # Verify canonical data, calculations, and parser
-bun run build       # Generate the static site in build/
-bun run audit:site  # Verify local links and assets after building
+bun run build       # Generate the static site in build/ and audit it
+bun run audit:site  # Recheck links, metadata and the 25 MiB asset limit
 bun run preview     # Preview the production build locally
 ```
 
@@ -121,8 +121,10 @@ shipment or selected trade date.
 Trade grouping uses the glossary’s explicit `dataTerms`. Image connections use exact normalized
 names and documented glossary aliases; other names retain their own entries. The URL preserves
 textile, image, company, date range, route, attributes, comparisons, and Feel. Pins are stored
-locally when storage is available. The initial page carries only the first textile’s records; other
-textiles use individually prerendered JSON files, cached after selection.
+locally when storage is available. The initial page carries only the first textile’s records. Other
+textiles use individually prerendered JSON files, cached after selection. **All textiles** loads the
+full collection in parallel parts of up to 8,000 records and checks the combined IDs before updating
+the Atlas. The build checks each output file against the Cloudflare Pages limit of 25 MiB.
 
 The local basemap is Natural Earth’s public-domain
 [110m land data](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson),

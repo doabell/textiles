@@ -13,14 +13,13 @@ const plates = [
 ];
 
 export const load: PageServerLoad = () => {
-    const { entries, recordGroups } = getAtlasData();
-    const all = recordGroups.get("all")!;
+    const { entries, records: all, recordFiles } = getAtlasData();
     const years = atlasYears(all);
     const samples = plates.map(([id, file]) => {
         const entry = entries.find((item) => item.id === id);
         const image = entry?.images.find((item) => item.image === `/textile-media/${id}/${file}`);
         if (!entry?.glossary || !image) throw new Error("Missing glossary plate for " + id);
-        const records = recordGroups.get(id)!;
+        const records = recordFiles.get(id)!;
         const counts = atlasYearCounts(records);
         return {
             id,

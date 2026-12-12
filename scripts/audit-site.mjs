@@ -2,6 +2,7 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 
 const root = path.resolve("build");
+const pagesAssetLimit = 25 * 1024 * 1024;
 const failures = [];
 let pages = 0,
     localLinks = 0,
@@ -18,8 +19,19 @@ async function walk(folder) {
     const entries = await readdir(folder, { withFileTypes: true });
     for (const entry of entries) {
         const file = path.join(folder, entry.name);
-        if (entry.isDirectory()) await walk(file);
-        else if (entry.name.endsWith(".html")) await auditPage(file);
+        if (entry.isDirectory()) {
+            await walk(file);
+            continue;
+        }
+        const { size } = await stat(file);
+        if (size > pagesAssetLimit)
+            failures.push(
+                path.relative(root, file) +
+                    " exceeds the Pages limit of 25 MiB (" +
+                    size +
+                    " bytes)",
+            );
+        if (entry.name.endsWith(".html")) await auditPage(file);
     }
 }
 async function auditPage(file) {

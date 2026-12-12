@@ -273,13 +273,20 @@
     const loadedEntries = new Set(["chintz-kalamkari"]);
     const pendingLoads = new Map<string, Promise<void>>();
 
+    async function fetchRecords(file: string): Promise<TradeRecord[]> {
+        const response = await fetch("/atlas/records/" + encodeURIComponent(file) + ".json");
+        if (!response.ok) throw new Error("Records unavailable");
+        return response.json();
+    }
+
     async function ensureEntry(id: string) {
         if (loadedEntries.has(id)) return;
         if (!pendingLoads.has(id)) {
             const request = (async () => {
-                const response = await fetch("/atlas/records/" + encodeURIComponent(id) + ".json");
-                if (!response.ok) throw new Error("Records unavailable");
-                const records: TradeRecord[] = await response.json();
+                const records =
+                    id === "all"
+                        ? (await Promise.all(data.allRecordParts.map(fetchRecords))).flat()
+                        : await fetchRecords(id);
                 const expected = entries.find((entry) => entry.id === id)!.recordIds;
                 const expectedIds = new Set(expected);
                 if (
