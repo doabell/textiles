@@ -2,30 +2,55 @@
     import { afterNavigate, replaceState } from "$app/navigation";
     import { page } from "$app/state";
     import { onMount, tick } from "svelte";
-    import { Check, SlidersHorizontal } from "@lucide/svelte";
+    import { Check, Monitor, Moon, Sun } from "@lucide/svelte";
     import {
         designFeels,
         defaultFeel,
         feelStorageKey,
-        isDesignFeel,
+        resolveFeel,
         type DesignFeel,
     } from "$lib/design/feels";
 
+    const colorModes = [
+        { value: "light", label: "Light", icon: Sun },
+        { value: "dark", label: "Dark", icon: Moon },
+        { value: "system", label: "System", icon: Monitor },
+    ] as const;
+    type ColorMode = (typeof colorModes)[number]["value"];
+    const modeKey = "textiles-color-scheme";
+    let mode = $state<ColorMode>("system");
+    let systemDark = $state(false);
+    let themeColor = $state<string>();
     let current = $state<DesignFeel>(defaultFeel);
     let open = $state(false);
     let root: HTMLDivElement;
     let trigger: HTMLButtonElement;
     let panel = $state<HTMLDivElement>();
-    let { onselect }: { onselect?: () => void } = $props();
+    let { onopen }: { onopen?: () => void } = $props();
     const id = $props.id();
 
     function sync() {
-        const value = document.documentElement.dataset.feel;
-        current = isDesignFeel(value) ? value : defaultFeel;
+        const html = document.documentElement;
+        current = resolveFeel(html.dataset.feel) ?? defaultFeel;
+        themeColor = getComputedStyle(html).backgroundColor;
+    }
+    function setMode(value: string | null) {
+        mode = value === "light" || value === "dark" ? value : "system";
+        const meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+        if (meta) meta.content = mode === "system" ? "light dark" : mode;
+        sync();
+    }
+    function chooseMode(value: ColorMode) {
+        setMode(value);
+        try {
+            if (value === "system") localStorage.removeItem(modeKey);
+            else localStorage.setItem(modeKey, value);
+        } catch {
+            /* Keep the selection for this visit when storage is blocked. */
+        }
     }
     function apply(value: DesignFeel) {
         document.documentElement.dataset.feel = value;
-        document.documentElement.style.colorScheme = value === "immersive" ? "dark" : "light";
         try {
             localStorage.setItem(feelStorageKey, value);
         } catch {
@@ -33,67 +58,117 @@
         }
         window.dispatchEvent(new Event("textiles:feel"));
     }
+    function updateUrl(value: DesignFeel) {
+        // Atlas updates the address with shallow routing between page navigations.
+        const url = new URL(window.location.href);
+        url.searchParams.set("feel", value);
+        replaceState(url, page.state);
+    }
     afterNavigate(() => {
-        const value = page.url.searchParams.get("feel");
-        if (isDesignFeel(value)) apply(value);
-        sync();
+        const param = new URL(window.location.href).searchParams.get("feel");
+        const value = resolveFeel(param);
+        if (value) {
+            apply(value);
+            if (param !== value) updateUrl(value);
+        }
         open = false;
     });
     onMount(() => {
-        sync();
+        const scheme = window.matchMedia("(prefers-color-scheme: dark)");
+        systemDark = scheme.matches;
+        setMode(
+            document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]')?.content ?? null,
+        );
+        function systemChanged() {
+            systemDark = scheme.matches;
+            sync();
+        }
+        function storageChanged(event: StorageEvent) {
+            if ((event.key === modeKey || event.key === null) && event.storageArea === localStorage)
+                setMode(event.newValue);
+        }
+        scheme.addEventListener("change", systemChanged);
+        window.addEventListener("storage", storageChanged);
         window.addEventListener("textiles:feel", sync);
-        return () => window.removeEventListener("textiles:feel", sync);
+        return () => {
+            scheme.removeEventListener("change", systemChanged);
+            window.removeEventListener("storage", storageChanged);
+            window.removeEventListener("textiles:feel", sync);
+        };
     });
     async function choose(value: DesignFeel) {
         apply(value);
-        const url = new URL(page.url);
-        url.searchParams.set("feel", value);
-        replaceState(url, page.state);
+        updateUrl(value);
         open = false;
-        onselect?.();
         await tick();
         if (trigger?.isConnected) trigger.focus();
     }
     async function toggle() {
         open = !open;
         if (open) {
+            onopen?.();
             await tick();
             panel?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
         }
     }
-    function close(event: KeyboardEvent) {
-        if (event.key === "Escape" && open) {
+    function handleKey(event: KeyboardEvent) {
+        if (!open) return;
+        if (event.key === "Escape") {
             event.stopPropagation();
             open = false;
             trigger?.focus();
+            return;
         }
+        if (event.altKey || event.ctrlKey || event.metaKey || !panel) return;
+        if (event.target instanceof HTMLInputElement) return;
+        const choices = Array.from(panel.querySelectorAll<HTMLButtonElement>(".feel-option"));
+        const i = choices.findIndex((button) => button === event.target);
+        const next =
+            event.key === "ArrowDown"
+                ? (i + 1) % choices.length
+                : event.key === "ArrowUp"
+                  ? (i + choices.length - 1) % choices.length
+                  : event.key === "Home"
+                    ? 0
+                    : event.key === "End"
+                      ? choices.length - 1
+                      : null;
+        if (next === null) return;
+        event.preventDefault();
+        choices[next]?.focus();
+    }
+    function dismiss(event: Event) {
+        if (open && !event.composedPath().includes(root)) open = false;
     }
     function scope(node: HTMLElement) {
-        node.addEventListener("keydown", close);
+        node.addEventListener("keydown", handleKey);
         return {
             destroy() {
-                node.removeEventListener("keydown", close);
+                node.removeEventListener("keydown", handleKey);
             },
         };
     }
 </script>
 
-<svelte:window
-    onpointerdown={(event) => {
-        if (open && !event.composedPath().includes(root)) open = false;
-    }}
-/>
+<svelte:head>
+    {#if themeColor}<meta name="theme-color" content={themeColor} />{/if}
+</svelte:head>
+
+<svelte:window onpointerdown={dismiss} onfocusin={dismiss} />
 <div class="feel-switcher" bind:this={root} use:scope>
     <button
         class="feel-trigger"
         type="button"
         bind:this={trigger}
         onclick={toggle}
-        aria-label="Change feel"
+        aria-label={"Feel " + current + ", color mode"}
+        title="Change feel and color mode"
         aria-expanded={open}
-        aria-controls={id}
+        aria-controls={open ? id : undefined}
     >
-        <SlidersHorizontal size={16} strokeWidth={1.6} /><span>Feel</span>
+        <span class="light-icon" aria-hidden="true"><Sun size={18} strokeWidth={1.7} /></span>
+        <span class="dark-icon" aria-hidden="true"><Moon size={18} strokeWidth={1.7} /></span>
+        <span>Feel</span>
         <strong
             >{#each designFeels as feel}<span class="feel-name" data-feel-label={feel.id}
                     >{feel.label}</span
@@ -101,7 +176,7 @@
         >
     </button>
     {#if open}
-        <div class="feel-panel" {id} bind:this={panel} role="group" aria-label="Design feels">
+        <div class="feel-panel" {id} bind:this={panel} role="group" aria-label="Appearance">
             {#each designFeels as feel}
                 <button
                     class="feel-option"
@@ -112,10 +187,28 @@
                     <span class={"feel-sample " + feel.id} aria-hidden="true"
                         ><i></i><i></i><i></i></span
                     >
-                    <span>{feel.label}</span>
+                    <span>{feel.label}<small>{feel.detail}</small></span>
                     {#if current === feel.id}<Check size={15} />{/if}
                 </button>
             {/each}
+            <fieldset>
+                <legend>Color mode <span>System is {systemDark ? "dark" : "light"}</span></legend>
+                <div class="modes">
+                    {#each colorModes as option}
+                        <label>
+                            <input
+                                class="sr-only"
+                                type="radio"
+                                name={id + "-mode"}
+                                value={option.value}
+                                checked={mode === option.value}
+                                onchange={() => chooseMode(option.value)}
+                            />
+                            <span><option.icon size={16} aria-hidden="true" />{option.label}</span>
+                        </label>
+                    {/each}
+                </div>
+            </fieldset>
         </div>
     {/if}
 </div>
@@ -129,10 +222,11 @@
         align-items: center;
         gap: 0.5rem;
         min-height: 2.75rem;
-        padding: 0.5rem 0.65rem;
         color: var(--ink);
         background: transparent;
-        border: 1px solid var(--line-strong);
+        border: 0;
+        border-left: 1px solid var(--line-strong);
+        padding: 0 0 0 clamp(1rem, 2.2vw, 2.2rem);
         font: var(--type-label);
         white-space: nowrap;
     }
@@ -140,13 +234,19 @@
         font-weight: 500;
         color: var(--ink-soft);
     }
+    .light-icon {
+        display: var(--light-icon);
+    }
+    .dark-icon {
+        display: var(--dark-icon);
+    }
     .feel-name {
         display: none;
     }
     :global(html[data-feel="editorial"]) .feel-name[data-feel-label="editorial"],
     :global(html[data-feel="gallery"]) .feel-name[data-feel-label="gallery"],
     :global(html[data-feel="immersive"]) .feel-name[data-feel-label="immersive"],
-    :global(html[data-feel="folio"]) .feel-name[data-feel-label="folio"] {
+    :global(html[data-feel="studio"]) .feel-name[data-feel-label="studio"] {
         display: inline;
     }
     .feel-panel {
@@ -154,7 +254,10 @@
         z-index: 80;
         right: 0;
         top: calc(100% + 0.7rem);
-        width: 16rem;
+        width: min(20rem, 92vw);
+        max-height: calc(100dvh - 6rem);
+        overflow-y: auto;
+        overscroll-behavior: contain;
         display: grid;
         padding: 0.5rem;
         border: 1px solid var(--line-strong);
@@ -163,7 +266,7 @@
     }
     .feel-option {
         display: grid;
-        grid-template-columns: 3.5rem 1fr 1rem;
+        grid-template-columns: 4.75rem 1fr 1rem;
         align-items: center;
         gap: 0.8rem;
         min-height: 4.5rem;
@@ -178,87 +281,164 @@
     .feel-option[aria-pressed="true"] {
         background: var(--paper-deep);
     }
+    .feel-option small {
+        display: block;
+        color: var(--ink-soft);
+        font-size: 0.8125rem;
+        font-weight: 400;
+    }
+    fieldset {
+        min-inline-size: 0;
+        margin: 0.5rem 0 0;
+        padding: 0 0.25rem 0.25rem;
+        border: 0;
+        font: var(--type-label);
+    }
+    legend {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        width: 100%;
+        padding: 0.85rem 0.25rem 0.6rem;
+        border-top: 1px solid var(--line);
+    }
+    legend span {
+        color: var(--ink-soft);
+        font-size: 0.8125rem;
+        font-weight: 400;
+    }
+    .modes {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        padding: 0.2rem;
+        gap: 0.2rem;
+        background: var(--paper-deep);
+        border-radius: 0.55rem;
+    }
+    label span {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 0.35rem;
+        min-height: 2.75rem;
+        border-radius: 0.4rem;
+        cursor: pointer;
+    }
+    label:hover span {
+        background: var(--paper);
+    }
+    input:checked + span {
+        color: var(--on-accent-fill);
+        background: var(--accent-fill);
+    }
+    input:focus-visible + span {
+        outline: 2px solid var(--ink);
+        outline-offset: 1px;
+    }
+    @media (forced-colors: active) {
+        input:checked + span {
+            border: 2px solid Highlight;
+        }
+    }
     .feel-sample {
         display: grid;
-        align-content: center;
-        gap: 4px;
-        height: 3rem;
-        padding: 8px;
+        height: 3.2rem;
+        gap: 3px;
+        padding: 6px;
         border: 1px solid #0003;
-        background: #f7f5ef;
+        background: #f9f6ee;
+        border-color: light-dark(#0003, #ffffff45);
+        background: light-dark(#f9f6ee, #1e1c1b);
+        grid-template-columns: 5fr 1fr 1fr;
     }
     .feel-sample i {
-        height: 2px;
-        background: #171711;
+        background: #a33428;
+        background: light-dark(#a33428, #ff9e86);
     }
-    .feel-sample i:first-child {
-        width: 55%;
-        height: 5px;
+    .editorial i:nth-child(2) {
+        background: #d4a965;
     }
-    .feel-sample i:last-child {
-        width: 75%;
-        background: #b9402b;
+    .editorial i:last-child {
+        background: #182e39;
+        background: light-dark(#182e39, #9cccd9);
     }
     .feel-sample.gallery {
+        grid-template-columns: repeat(3, 1fr);
         background: #fff;
-        gap: 3px;
+        background: light-dark(#fff, #121316);
     }
-    .feel-sample.gallery i:first-child {
-        height: 8px;
-        width: 100%;
-    }
-    .feel-sample.gallery i:last-child {
-        background: #1744d4;
+    .gallery i {
+        background: #e1e3e6;
+        border-top: 5px solid #111;
+        border-bottom: 3px solid #1744d4;
+        background: light-dark(#e1e3e6, #444852);
+        border-top-color: light-dark(#111, #f7f8fc);
+        border-bottom-color: light-dark(#1744d4, #9dbaff);
     }
     .feel-sample.immersive {
-        background: #191c19;
-        padding-top: 20px;
+        grid-template-columns: 1fr auto auto;
+        align-items: end;
+        background: linear-gradient(35deg, #10130f 30%, #775638, #edbc78);
     }
-    .feel-sample.immersive i {
+    .immersive i {
         background: #eeede6;
+        height: 7px;
+        width: 7px;
+        border-radius: 50%;
     }
-    .feel-sample.immersive i:last-child {
-        background: #edbc78;
+    .immersive i:first-child {
+        width: 55%;
+        height: 3px;
+        border-radius: 0;
     }
-    .feel-sample.folio {
-        background: #f4dcd6;
-        border: 1px solid #692638;
-        grid-template-columns: 1fr 1fr;
-        gap: 4px;
+    .feel-sample.studio {
+        background: #edf8f3;
+        border-color: #447069;
+        background: light-dark(#edf8f3, #092824);
+        border-color: light-dark(#447069, #7fa89c);
+        grid-template-columns: 2fr 3fr;
+        grid-template-rows: 1fr 1fr;
     }
-    .feel-sample.folio i {
-        background: #692638;
+    .studio i {
+        background: #006659;
+        background: light-dark(#006659, #7de3c5);
     }
-    .feel-sample.folio i:first-child {
+    .studio i:first-child {
+        background: #cefa69;
+        border: 1px solid #006659;
+    }
+    .studio i:last-child {
+        grid-column: 2;
         grid-row: 1 / 3;
-        width: 100%;
-        height: 1.8rem;
-        background: #fff8ef;
-        border: 1px solid #692638;
+        background: #103d37;
+        background: light-dark(#103d37, #327467);
     }
-    .feel-sample.folio i:last-child {
-        width: 100%;
-    }
-    @media (min-width: 761px) and (max-width: 1250px) {
+    @media (min-width: 1051px) and (max-width: 1250px), (max-width: 540px) {
         .feel-trigger strong {
             display: none;
         }
     }
-    @media (max-width: 760px) {
-        .feel-trigger {
-            width: 100%;
-            justify-content: flex-start;
-            margin-top: 1rem;
-            min-height: 3rem;
+    @media (max-width: 1050px) {
+        .feel-switcher {
+            position: static;
         }
-        .feel-trigger strong {
-            margin-left: auto;
+        .feel-trigger {
+            padding: 0 0.5rem;
+            border-left: 0;
         }
         .feel-panel {
-            position: static;
-            width: 100%;
-            margin-top: 0.5rem;
-            box-shadow: none;
+            right: var(--page-pad);
+            top: 100%;
+        }
+    }
+    @media (max-width: 400px) {
+        .feel-trigger {
+            padding: 0 0.25rem;
+            gap: 0.35rem;
+            font-size: 0.875rem;
+        }
+        .feel-panel {
+            right: 4vw;
         }
     }
 </style>

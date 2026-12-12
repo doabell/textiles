@@ -1,12 +1,13 @@
 # Interface system
 
-The source prose and collection records are authoritative. New functional text has at most three
+The source prose and collection records are authoritative. New functional text has at most five
 words. No decorative copy.
 
 ## Typography
 
-Instrument Sans is used for navigation, controls, data, and section headings. Newsreader is used for
-essays, definitions, and artwork titles. Load real roman and italic variable faces locally.
+Instrument Sans is used for navigation, controls, data, and section labels. Newsreader is used for
+display headings, essays, definitions, and artwork titles. Load real roman and italic variable faces
+locally.
 
 - --type-body: one responsive reading size and 1.62 line height, including every Context paragraph
   and About prose.
@@ -20,10 +21,9 @@ essays, definitions, and artwork titles. Load real roman and italic variable fac
 Preserve original pixels and collection borders. Natural aspect ratios in collection listings;
 deliberate focal crops only in editorial features. Waterfall rows follow DOM order, so visual and
 keyboard order match. Annotations use the original coordinates and words. Pointer, touch, and
-keyboard selection connect the note to its image region. Frame selections update instantly,
-without\nshadow animations or changing the caption layout. Image insets never alter the annotation
-coordinate\nsystem. Related-work counts scale with their heading rather than using metadata-sized
-text.
+keyboard selection connect the note to its image region. Frame selections update instantly, without
+shadow animations or changing the caption layout. Image insets never alter the annotation coordinate
+system. Related-work counts scale with their heading rather than using metadata-sized text.
 
 ## Controls
 
@@ -40,18 +40,27 @@ archive, publication, and license links retain their external destinations.
 
 ## Design feels
 
-The header's **Feel** control switches the same content tree between four design recipes. On phones,
-open the navigation menu to reach it. Selection is saved locally and can be shared with
-`?feel=editorial`, `?feel=gallery`, `?feel=immersive`, or `?feel=folio`. Changing a feel uses
-shallow history; it does not navigate, remount an app, or reset its filters. A small bootstrap sets
-the choice before first paint. Invalid values fall back to the saved choice, then Editorial.
+The header's **Feel** control stays visible on phones. Each choice previews the layout and names the
+browsing style. Selection is saved locally and can be shared with `?feel=editorial`,
+`?feel=gallery`, `?feel=immersive`, or `?feel=studio`. Changing a feel uses shallow history to
+preserve the mounted app and its filters. A small bootstrap sets the choice before first paint.
+Existing `folio` preferences and URLs resolve to Studio. The switcher updates legacy URLs while
+preserving other query parameters and fragments. Unknown values fall back to the saved choice, then
+Editorial.
 
-| Feel      | Typography and composition                                                                              | Collection behavior                                                 |
-| --------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Editorial | Warm paper, mixed Newsreader and Instrument Sans, staggered editorial features                          | Two generous columns, natural image proportions                     |
-| Gallery   | White, bold sans headings, sans reading text, split opening, compact ruled evidence rows                | Three glossary columns; four related-work columns on wide screens   |
-| Immersive | Dark surfaces, large serif titles, full-screen opening; evidence images on their own with notes below   | Two related-work columns; portraits fit the viewport                |
-| Folio     | Rose paper, burgundy ink, Newsreader display titles, 16px Instrument Sans navigation and section labels | Aligned framed artworks, two related-work columns, prominent counts |
+**Feel → Color mode** applies to all four layouts. Following Google’s
+[Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance/blob/main/skills/modern-web-guidance/guides/ui-components/dark-mode-toggle.md),
+the page follows the device until a reader selects Light or Dark. The head script applies that
+choice before first paint. Selecting System removes `textiles-color-scheme` from local storage. Tabs
+share the setting. Color changes leave the URL, selected sample, filters and Atlas pane widths
+alone. Keep text over Immersive photographs on the dark palette in either mode.
+
+| Feel      | Opening                                                                                        | Atlas and collections                                                                                      |
+| --------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Editorial | Five expanding samples on warm paper, Newsreader titles and madder accents                     | A 54% image pane, horizontal thumbnails and a two-column glossary                                          |
+| Gallery   | Complete plates with numbered labels and a compact sans masthead                               | A 43% image pane with a contact sheet, three glossary columns and compact image results                    |
+| Immersive | One full-width textile, a dark gradient behind the title and direct selectors along the bottom | A 62% image pane with controls over the image, large image results and a single glossary column on desktop |
+| Studio    | Named swatches and record counts beside an intact textile with an optional detail crop         | A 40% image pane, vertical image list with titles and dates, compact glossary rows on wide screens         |
 
 Semantic typography and surface tokens live in `src/lib/design/feels.css`; the registry is in
 `src/lib/design/feels.ts`. Shared components consume those tokens. Structural recipes are
@@ -80,25 +89,37 @@ designs or assets.
   structure, artist/work search, on-view filter, dates, and routes into artwork types. Its browser
   security screen prevented direct visual inspection, so no typography claims rely on it.
 
-- [The Met collection](https://www.metmuseum.org/art/collection): visually inspected the desktop
-  collection page and computed type styles on September 26. Its navigation and search field use 16px
-  proportional sans-serif type; strong headings, clear search and simple rules establish hierarchy.
-  Folio applies the readable control scale with Instrument Sans.
-- [Courtauld Gallery](https://courtauld.ac.uk/gallery/): visually inspected its split artwork and
-  color-panel opening, aligned exhibition rows, readable sans-serif labels, and 18px introductory
-  text. Folio adapts the separation of expressive presentation and straightforward navigation, and
-  now keeps image plates aligned without rotation or offset shadows.
-- [National Gallery collection overview](https://www.nationalgallery.org.uk/paintings/collection-overview):
-  visually inspected its calm image-and-text hierarchy and 16px section navigation. Folio uses that
-  label scale for Context, Definition, related-textile labels, and About navigation.
-
-Folio's rose palette and Newsreader display type are our interpretation, not the museums' branding.
-Its interface uses no monospace. Navigation and section labels are 16px; artwork metadata is 15px.
-At narrower widths, the menu replaces the full navigation row rather than reducing its type size.
+- [The Met collection](https://www.metmuseum.org/art/collection) and
+  [National Gallery](https://www.nationalgallery.org.uk/paintings/collection-overview) informed
+  readable sans-serif controls, search and clear alignment.
+- A [2014 V&A search screen](https://www.grasart.com/uploads/1/1/7/6/11763273/673848_orig.png)
+  reproduced by
+  [Constantine Gras](https://www.grasart.com/blog/marie-henderson-victorian-actress-of-melodrama)
+  shows category counts beside a visual catalogue. Studio pairs each textile name with its trade
+  record count, leaving the image and its own date visible for study. We reviewed this screen on
+  December 12, 2026.
 
 These references define interface principles. Museum copy, logos, fonts, and artwork are not
 imported. Search remains labelled and keyboard-operable in every feel; artwork notes and exports
 retain the original record content.
+
+## Studio implementation
+
+We used [GoogleChrome/modern-web-guidance](https://github.com/GoogleChrome/modern-web-guidance) for
+the Studio layout and controls. The
+[responsive design guide](https://github.com/GoogleChrome/modern-web-guidance/blob/main/skills/modern-web-guidance/guides/css/responsive-design.md)
+informed the container breakpoints. Below 46rem of available space, a native select takes the place
+of the radio group. At 66rem the caption moves into a third column. Both controls share the same
+index as the chart and viewer.
+
+Following the
+[color guide](https://github.com/GoogleChrome/modern-web-guidance/blob/main/skills/modern-web-guidance/guides/visual-design/color.md),
+Studio uses separate light and dark palettes, system colors in forced-colors mode and native checked
+states. Check foregrounds against their own surfaces in both modes, including accent buttons and
+focus outlines. The
+[image priority guide](https://github.com/GoogleChrome/modern-web-guidance/blob/main/skills/modern-web-guidance/guides/performance/optimize-image-priority.md)
+informed the homepage loading order. The server supplies image dimensions, the active sample
+receives high priority and the closed inspector defers its image.
 
 ## Scholarly references
 
@@ -109,3 +130,88 @@ highlights use the active feel’s tokens. The source prose and numbering remain
 
 The footer cites the project’s published address and links to the local homepage. Its local CC badge
 and license name link to the license; the surrounding sentence is plain text.
+
+## Interaction research
+
+Reviewed December 12, 2026. These are design hypotheses drawn from published guidance. The project
+has not run a participant study of these changes.
+
+- [Harvard Library’s Mirador guide](https://ask.library.harvard.edu/faq/392399) describes several
+  ways to view a collection and compare objects. The
+  [Library of Congress](https://blogs.loc.gov/picturethis/2021/06/the-greatness-of-the-grid-displaying-search-results-en-masse/)
+  explains when a grid helps with visual recognition and when a list helps with dates or missing
+  images. Gallery prioritizes scanning, Immersive isolates the object, and Studio pairs names with
+  counts and source details. The textile index still includes entries without images.
+- The [V&A guide](https://www.vam.ac.uk/info/explore-the-collections) describes two places to remove
+  a filter.
+  [Baymard’s applied filter research](https://baymard.com/research-articles/how-to-design-applied-filters)
+  found that an overview helped shoppers confirm and revise selections. We adapted that pattern to
+  show the full set of constraints in the Atlas workspace and filter drawer, including when a change
+  of textile leaves zero results.
+- [W3C guidance on dragging](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html)
+  informed the date and width selectors. Users can also choose a year and follow the link on the
+  small homepage chart. The
+  [W3C dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) informed keyboard
+  focus and dismissal. A detail view provides a return path to the selected search result or the
+  control in the comparison table that opened it.
+
+## Sample book
+
+The same five objects and controls stay mounted when the Feel changes. The name in the caption opens
+the essay. Select the active plate or artwork title to see the full original, its date, and its
+credit. Changing textiles updates the trade chart, the essay and all Atlas destinations. Back
+restores the sample and the year chosen in the small-screen selector.
+
+## Atlas interactions
+
+Atlas is a full-width textile, image and route workspace. A large textile heading and live record
+count sit above an image and route view. Drag the divider or select an image width. An explicit
+width persists across Feel changes. Auto follows the selected layout. The map's corner control
+expands it and restores the shared view. At phone widths the surfaces stack. Clicking an image opens
+its complete source, provenance and annotations. Arrow keys follow the thumbnail rows and columns.
+
+The route field uses the shared inverse palette, with selectable paths, linked route rows and
+endpoint labels. Zoom and pan change the map viewport only. Reset appears only after a viewport
+change. Schematic routes remain identified.
+
+The same space can show a grid of routes by year. Each cell counts source rows, including routes
+without coordinates. Empty cells stay visible. A square-root scale makes small counts visible, with
+exact values on focus or hover. The route names and years stay in view while scrolling. Keep the
+grid in a single tab stop with arrow navigation. A textile without images gives the full width to
+routes. The index shows counts for every group, even when no image is available.
+
+The timeline shows the entire date span at every width. Brush its bars, move the handles or select
+From and To. Arrow keys, Home and End navigate the bars in a single tab stop. The count opens
+matching records. Zero results lead back to filters. Undated records retain a separate selection.
+
+Record fields are visible in a side drawer. Researchers save up to three exact selections into an
+image tray and open an aligned comparison workspace. Images, record counts and synchronized year
+highlights share the same column; each year also has a full-size inspection selector. Keep selection
+criteria visible, retain filters between textiles and companies, and make source rows reachable from
+comparisons. Avoid editorial questions, preset findings and automatic interpretations.
+
+The
+[V&A's collection filtering guide](https://developers.vam.ac.uk/guide/v2/filter/introduction.html)
+distinguishes precise field filters from general text search and explains the effect of catalogue
+coverage. Atlas uses exact recorded values for facets, preserves missing values and keeps search
+available for inspection.
+[Yale's LUX overview](https://news.yale.edu/2023/06/01/17-million-reasons-love-lux-yales-new-collections-search-tool)
+provides a reference for connecting collections within one research environment. These references
+inform the interaction choices; Atlas continues to use only its own documented data connections.
+
+Keep quantities and prices separated by their recorded units. Comparison images retain their own
+dates and credits; record filters do not imply that an image depicts the filtered cargo. New visible
+copy remains functional and no longer than five words.
+
+The full-corpus scope lives in the textile index and Atlas toolbar. Measures and an attribute
+distribution continue below the timeline, using the same selection rather than opening another
+application. Every measure exposes its included and missing rows. The record ledger keeps a selected
+record beside sortable columns; on phones the detail follows the table and receives focus when a row
+is selected. Numeric sorts keep units distinct.
+
+Browse opens the searchable image index. Inspection retains the current search and page. Returning
+to results focuses the current thumbnail, including after stepping across a page boundary.
+Comparison previews keep the active Atlas selection intact. The comparison table stays mounted while
+inspecting a source row or image so its units, measure and scroll position survive the trip.
+Inspection preserves original uncertainty notes and separates visual attributes from catalogue
+origins and trade-record descriptions. All-textile images can open their documented textile group.

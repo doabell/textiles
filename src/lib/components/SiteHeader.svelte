@@ -1,7 +1,7 @@
 <script lang="ts">
     import { afterNavigate } from "$app/navigation";
     import { page } from "$app/state";
-    import { Home as HomeIcon, Menu, X } from "@lucide/svelte";
+    import { Menu, X } from "@lucide/svelte";
     import BrandMark from "./BrandMark.svelte";
     import FeelSwitcher from "./FeelSwitcher.svelte";
 
@@ -20,9 +20,14 @@
         }
     }
 
+    function dismissOutside(event: Event) {
+        if (menuOpen && !event.composedPath().includes(headerElement)) menuOpen = false;
+    }
+
     const nav = [
         { href: "/", label: "Home" },
         { href: "/textiles/", label: "Textiles" },
+        { href: "/atlas/", label: "Atlas" },
         { href: "/explore/", label: "Explore" },
         { href: "/map/", label: "Map" },
         { href: "/values/", label: "Compare" },
@@ -34,22 +39,22 @@
         href === "/" ? page.url.pathname === "/" : page.url.pathname.startsWith(href);
 </script>
 
-<svelte:window
-    onkeydown={closeMenu}
-    onclick={(event) => {
-        if (menuOpen && !event.composedPath().includes(headerElement)) menuOpen = false;
-    }}
-/>
+<svelte:window onkeydown={closeMenu} onclick={dismissOutside} onfocusin={dismissOutside} />
 
 <header class="site-header" bind:this={headerElement}>
-    <a class="brand" href="/" aria-label="Home" onclick={() => (menuOpen = false)}>
+    <a
+        class="brand"
+        href="/"
+        aria-label="Dutch Textile Trade home"
+        onclick={() => (menuOpen = false)}
+    >
         <BrandMark compact />
         <span>
             <strong>Dutch Textile Trade</strong>
         </span>
     </a>
 
-    <div class="desktop-actions">
+    <div class="header-actions">
         <nav class="desktop-nav" aria-label="Primary navigation">
             {#each nav as item}
                 <a
@@ -60,21 +65,11 @@
             {/each}
         </nav>
 
-        <FeelSwitcher />
-    </div>
-
-    <div class="mobile-actions">
-        <a
-            class="mobile-home"
-            href="/"
-            aria-label="Home"
-            aria-current={page.url.pathname === "/" ? "page" : undefined}
-            ><HomeIcon size={18} /><span>Home</span></a
-        >
+        <FeelSwitcher onopen={() => (menuOpen = false)} />
         <button
             bind:this={menuButton}
             class="menu-button"
-            aria-controls="mobile-navigation"
+            aria-controls={menuOpen ? "mobile-navigation" : undefined}
             type="button"
             aria-label={menuOpen ? "Close navigation" : "Open navigation"}
             aria-expanded={menuOpen}
@@ -100,19 +95,6 @@
                     {item.label}
                 </a>
             {/each}
-            <FeelSwitcher
-                onselect={() => {
-                    menuOpen = false;
-                    requestAnimationFrame(() => {
-                        const target = menuButton?.getClientRects().length
-                            ? menuButton
-                            : headerElement?.querySelector<HTMLButtonElement>(
-                                  ".desktop-actions .feel-trigger",
-                              );
-                        target?.focus();
-                    });
-                }}
-            />
             <div class="mobile-meta">
                 <a href="/data-visualization/" onclick={() => (menuOpen = false)}
                     >All research apps</a

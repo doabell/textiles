@@ -1,13 +1,14 @@
 export const designFeels = [
-    { id: "editorial", label: "Editorial" },
-    { id: "gallery", label: "Gallery" },
-    { id: "immersive", label: "Immersive" },
-    { id: "folio", label: "Folio" },
+    { id: "editorial", label: "Editorial", detail: "Expanding samples" },
+    { id: "gallery", label: "Gallery", detail: "Plate grid" },
+    { id: "immersive", label: "Immersive", detail: "Single artwork" },
+    { id: "studio", label: "Studio", detail: "Swatch index" },
 ] as const;
 
 export type DesignFeel = (typeof designFeels)[number]["id"];
 export const defaultFeel: DesignFeel = "editorial";
 export const feelStorageKey = "textiles-feel";
-export function isDesignFeel(value: unknown): value is DesignFeel {
-    return designFeels.some((feel) => feel.id === value);
+export function resolveFeel(value: string | null | undefined): DesignFeel | undefined {
+    if (value === "folio") return "studio";
+    return designFeels.find((feel) => feel.id === value)?.id;
 }

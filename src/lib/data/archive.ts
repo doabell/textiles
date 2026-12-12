@@ -4,6 +4,14 @@ import galleryCsv from "../../../pictures/datasets/material_gallery.csv?raw";
 export type ArchiveItem = {
     id: string;
     identifier: string;
+    alternateTitle: string;
+    notes: string;
+    narrativeId: string;
+    catalogueGeography: string;
+    originRegion: string;
+    originPort: string;
+    catalogueImageUrl: string;
+    originalFilename: string;
     type: "sample";
     title: string;
     artist: string;
@@ -71,6 +79,16 @@ export const archiveItems: ArchiveItem[] = records(galleryCsv)
         return {
             id,
             identifier,
+            alternateTitle,
+            notes: value(row.notes),
+            narrativeId: value(row.id_narrative),
+            catalogueGeography: value(row.textile_geography_catalogue),
+            originRegion: value(row.orig_loc_region_catalogue),
+            originPort: value(row.orig_loc_port_catalogue),
+            catalogueImageUrl: /^https?:\/\//i.test(value(row.catalogue_url_image))
+                ? value(row.catalogue_url_image)
+                : "",
+            originalFilename: value(row.image_filename_orig),
             type: "sample" as const,
             title: textile || alternateTitle || "Unidentified textile",
             artist: "",

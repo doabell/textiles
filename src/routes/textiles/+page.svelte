@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { Snapshot } from "./$types";
     import { waterfall } from "$lib/utils/waterfall";
     import { imageSize } from "$lib/utils/image-size";
     import { ArrowUpRight, LayoutGrid, List, Search, X } from "@lucide/svelte";
@@ -6,6 +7,14 @@
     import { assetPath } from "$lib/utils/asset-path";
     let query = $state("");
     let view = $state<"gallery" | "index">("gallery");
+    export const snapshot: Snapshot<{ query: string; view: "gallery" | "index" }> = {
+        capture: () => ({ query, view }),
+        restore: (state) => {
+            query = state.query;
+            view = state.view;
+        },
+    };
+    let searchInput: HTMLInputElement;
     const filtered = $derived(
         textiles.filter((textile) => {
             const terms = [
@@ -25,6 +34,7 @@
     );
     function clearFilters() {
         query = "";
+        searchInput.focus();
     }
 </script>
 
@@ -48,20 +58,27 @@
 
 <div class="catalogue-toolbar">
     <div class="toolbar-inner page-shell">
-        <label class="search-box">
+        <div class="search-box">
             <Search size={20} strokeWidth={1.5} aria-hidden="true" />
-            <span class="sr-only">Search textiles</span>
-            <input type="search" placeholder="Search textiles…" bind:value={query} />
+            <label class="sr-only" for="textile-search">Search textiles</label>
+            <input
+                id="textile-search"
+                bind:this={searchInput}
+                type="search"
+                placeholder="Search textiles…"
+                bind:value={query}
+            />
             {#if query}<button type="button" aria-label="Clear search" onclick={clearFilters}
                     ><X size={18} /></button
                 >{/if}
-        </label>
+        </div>
         <span class="result-count" role="status" aria-live="polite"
             >{filtered.length} {filtered.length === 1 ? "entry" : "entries"}</span
         >
         <div class="view-switch" aria-label="Display">
             <button
                 type="button"
+                title="Gallery view"
                 aria-label="Gallery view"
                 aria-pressed={view === "gallery"}
                 onclick={() => (view = "gallery")}
@@ -69,6 +86,7 @@
             >
             <button
                 type="button"
+                title="Index view"
                 aria-label="Index view"
                 aria-pressed={view === "index"}
                 onclick={() => (view = "index")}><List size={21} strokeWidth={1.5} /></button
@@ -229,7 +247,7 @@
     .entry-card {
         position: relative;
         display: grid;
-        grid-template-columns: 1fr auto;
+        grid-template-columns: minmax(0, 1fr) auto;
         min-width: 0;
         text-decoration: none;
         padding-bottom: 3.5rem;
@@ -253,6 +271,7 @@
         transform: scale(1.045);
     }
     .entry-copy h2 {
+        overflow-wrap: anywhere;
         margin: 0 0 1rem;
         font-family: var(--display-font, var(--sans));
         font-size: clamp(2rem, 3.3vw, 3.5rem);

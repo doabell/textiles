@@ -10,6 +10,16 @@ export type TradeRecord = {
     source: string;
     company: "VOC" | "WIC" | "Unknown";
     year: number | null;
+    originYear: number | null;
+    destinationYear: number | null;
+    meansOfExchange: string;
+    supplier: string;
+    originCode: string;
+    destinationCode: string;
+    category: string;
+    subcategory: string;
+    modifierText: string;
+    inferredQuality: string;
     origin: string;
     destination: string;
     originPort: string;
@@ -142,6 +152,16 @@ export function getTradeRecords() {
             source: clean(row.source),
             company: companyValue === "VOC" || companyValue === "WIC" ? companyValue : "Unknown",
             year: numberOrNull(row.orig_yr) ?? numberOrNull(row.dest_yr),
+            originYear: numberOrNull(row.orig_yr),
+            destinationYear: numberOrNull(row.dest_yr),
+            meansOfExchange: clean(row.means_of_exchange),
+            supplier: clean(row.supplier),
+            originCode: clean(row.orig_loc_abr),
+            destinationCode: clean(row.dest_loc_abr),
+            category: clean(row.textile_category),
+            subcategory: clean(row.textile_subcategory),
+            modifierText: clean(row.textile_modifier_fulltext),
+            inferredQuality: clean(row.textile_quality_inferred),
             origin,
             destination,
             originPort: clean(row.orig_loc_port_modern),

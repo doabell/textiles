@@ -908,7 +908,7 @@
         min-height: 2.8rem;
         padding: 0.6rem 1rem;
         border: 0;
-        color: white;
+        color: var(--on-accent-fill);
         background: var(--accent-fill);
         font-size: 0.8125rem;
         cursor: pointer;

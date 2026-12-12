@@ -1,5 +1,6 @@
 <svelte:head>
     <title>Measurements — Dutch Textile Trade</title>
+    <meta name="description" content="Units of Measurements" />
 </svelte:head>
 
 <div class="page-shell">

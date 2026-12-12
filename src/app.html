@@ -4,20 +4,25 @@
         <meta charset="utf-8" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content="#f4efe5" />
+        <meta name="color-scheme" content="light dark" />
         <script>
             (() => {
-                const feels = ["editorial", "gallery", "immersive", "folio"];
+                try {
+                    const mode = localStorage.getItem("textiles-color-scheme");
+                    if (mode === "light" || mode === "dark")
+                        document.querySelector('meta[name="color-scheme"]').content = mode;
+                } catch {}
+                const feels = ["editorial", "gallery", "immersive", "studio"];
                 let feel = new URL(location.href).searchParams.get("feel");
-                if (!feels.includes(feel)) {
+                if (feel !== "folio" && !feels.includes(feel)) {
                     try {
                         feel = localStorage.getItem("textiles-feel");
+                        if (feel === "folio") localStorage.setItem("textiles-feel", "studio");
                     } catch {}
                 }
+                if (feel === "folio") feel = "studio";
                 if (!feels.includes(feel)) feel = "editorial";
                 document.documentElement.dataset.feel = feel;
-                document.documentElement.style.colorScheme =
-                    feel === "immersive" ? "dark" : "light";
             })();
         </script>
         %sveltekit.head%

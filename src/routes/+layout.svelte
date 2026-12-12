@@ -29,11 +29,6 @@
 </script>
 
 <svelte:head>
-    <title>Dutch Textile Trade Project</title>
-    <meta
-        name="description"
-        content="This project aims to understand the circulation of globally-sourced textiles on Dutch ships around the world in the seventeenth and eighteenth centuries by examining data drawn from trade records alongside samples of textiles and visual culture depicting textiles in use."
-    />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Dutch Textile Trade Project" />
     <meta property="og:title" content="Dutch Textile Trade Project" />

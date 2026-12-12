@@ -21,6 +21,8 @@
         <div>
             <p class="footer-label">Explore</p>
             <a href="/textiles/">Visual Textile Glossary</a>
+            <a href="/atlas/">Atlas</a>
+            <a href="/explore/">Trade Data Explorer</a>
             <a href="/map/">Textile Geographies</a>
             <a href="/values/">Textiles, Modifiers, and Values</a>
             <a href="/swatches/">Swatch Search</a>

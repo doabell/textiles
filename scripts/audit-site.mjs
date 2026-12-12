@@ -30,6 +30,11 @@ async function auditPage(file) {
         .replace(/<!--[\s\S]*?-->/g, "")
         .replace(/(<script\b[^>]*>)[\s\S]*?<\/script>/gi, "$1</script>");
     const ids = new Set([...html.matchAll(/\bid=["\']([^"\']+)["\']/g)].map((match) => match[1]));
+    const descriptions = html.match(/<meta\b[^>]*\bname="description"[^>]*>/gi) ?? [];
+    if (descriptions.length !== 1 || !/\bcontent="\s*[^"\s]/i.test(descriptions[0]))
+        failures.push(relative + ": expected one nonempty page description");
+    if (!html.includes('<meta name="color-scheme" content="light dark"'))
+        failures.push(relative + ": missing default system color scheme");
     const tags = html.match(/<(?:a|link|img|source|script|iframe|form)\b[^>]*>/gi) || [];
     for (const tag of tags) {
         const attributes = [...tag.matchAll(/\b(?:href|src|action)\s*=\s*["']([^"']*)["']/gi)];

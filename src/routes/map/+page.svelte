@@ -896,7 +896,7 @@
         margin-top: 1.5rem;
         border: 0;
         background: var(--accent-fill);
-        color: white;
+        color: var(--on-accent-fill);
         font-size: 0.8125rem;
         font-weight: 600;
         cursor: pointer;
@@ -969,6 +969,7 @@
     }
     .tile-map :global(.leaflet-control-attribution) {
         padding: 0.2rem 0.4rem;
+        color: var(--ink);
         background: color-mix(in srgb, var(--paper) 90%, transparent);
         font-size: 0.8125rem;
     }
@@ -1007,7 +1008,7 @@
         padding: 0.5rem 1rem;
         border: 0;
         background: var(--accent-fill);
-        color: white;
+        color: var(--on-accent-fill);
         cursor: pointer;
     }
     .legend {

@@ -67,12 +67,17 @@
     <header class="entry-hero page-shell">
         <div class="entry-title">
             <h1>{data.textile.name}</h1>
-            <a
-                class="entry-data-link"
-                href={`/explore/?textile=${encodeURIComponent(data.textile.dataTerms[0])}`}
-            >
-                Explore records <ArrowUpRight size={15} />
-            </a>
+            <div class="entry-links">
+                <a class="entry-data-link" href={"/atlas/?textile=" + data.textile.slug}
+                    >Open in Atlas <ArrowUpRight size={15} /></a
+                >
+                <a
+                    class="entry-data-link"
+                    href={`/explore/?textile=${encodeURIComponent(data.textile.dataTerms[0])}`}
+                >
+                    Explore records <ArrowUpRight size={15} />
+                </a>
+            </div>
         </div>
 
         <figure>
@@ -327,6 +332,11 @@
         font: 400 clamp(4rem, 8.7vw, 11rem)/0.95 var(--editorial-font);
         letter-spacing: var(--display-tracking, -0.03em);
         overflow-wrap: anywhere;
+    }
+    .entry-links {
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: 1.5rem;
     }
     .entry-data-link {
         display: inline-flex;

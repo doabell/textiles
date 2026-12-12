@@ -7,7 +7,7 @@
 
 <svelte:head>
     <title>{tool.title} — Dutch Textile Trade</title>
-    <meta name="description" content={tool.description} />
+    <meta name="description" content={tool.description || tool.action} />
 </svelte:head>
 
 <div class={`project-hero ${tool.accent}`}>
@@ -56,17 +56,26 @@
 <style>
     .project-hero {
         padding: 1.2rem 0 clamp(3rem, 6vw, 6rem);
-        color: var(--paper);
+        color: var(--inverse-ink);
         background: var(--indigo-deep);
     }
 
     .project-hero.madder {
-        background: var(--madder-dark);
+        background: var(--project-madder);
     }
 
     .project-hero.saffron {
-        color: var(--ink);
+        --on-saffron: #1d2932;
+        color: var(--on-saffron);
         background: var(--saffron);
+    }
+
+    .project-hero :focus-visible {
+        outline-color: var(--inverse-ink);
+    }
+
+    .project-hero.saffron :focus-visible {
+        outline-color: var(--on-saffron);
     }
 
     .project-hero > div > a:first-child {
@@ -94,27 +103,27 @@
 
     .project-hero > div > p:not(.eyebrow) {
         max-width: 42rem;
-        color: rgba(244, 239, 229, 0.72);
+        color: var(--inverse-ink);
         font-family: var(--reading);
         font-size: clamp(1.1875rem, 1.7vw, 1.4rem);
         line-height: 1.62;
     }
 
     .project-hero.saffron > div > p:not(.eyebrow) {
-        color: rgba(23, 23, 17, 0.68);
+        color: inherit;
     }
 
     .project-hero .button {
         margin-top: 1.2rem;
-        color: var(--ink);
-        border-color: var(--paper);
-        background: var(--paper);
+        color: var(--inverse-surface);
+        border-color: var(--inverse-ink);
+        background: var(--inverse-ink);
     }
 
     .project-hero.saffron .button {
-        color: var(--paper);
-        border-color: var(--ink);
-        background: var(--ink);
+        color: var(--saffron);
+        border-color: var(--on-saffron);
+        background: var(--on-saffron);
     }
 
     .instructions {
@@ -171,7 +180,7 @@
 
     .modifier-note {
         padding: 4rem 0;
-        color: var(--paper);
+        color: var(--inverse-ink);
         background: var(--indigo-deep);
     }
 

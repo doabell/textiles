@@ -38,6 +38,10 @@
     </header>
 </div>
 
+<nav class="experiments page-shell" aria-label="Atlas">
+    <a href="/atlas/">Atlas <ArrowRight size={16} /></a>
+</nav>
+
 <section class="tools page-shell">
     {#each projectTools as tool}
         {@const Icon = icons[tool.slug] ?? Database}
@@ -58,6 +62,21 @@
 </section>
 
 <style>
+    .experiments {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+    .experiments a {
+        display: inline-flex;
+        align-items: center;
+        gap: 1.5rem;
+        min-height: 3rem;
+        padding: 0.6rem 1rem;
+        border: 1px solid var(--line-strong);
+        text-decoration: none;
+    }
+
     .page-intro h1 {
         max-width: 10ch;
     }

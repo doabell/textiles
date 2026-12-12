@@ -1042,7 +1042,7 @@
         min-height: 2.8rem;
         padding: 0.5rem 0.8rem;
         background: var(--accent-fill);
-        color: white;
+        color: var(--on-accent-fill);
     }
     .result-table {
         overflow-x: auto;

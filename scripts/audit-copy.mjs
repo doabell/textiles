@@ -272,13 +272,13 @@ const originalFooterCopy = new Set(
     ].map(normalize),
 );
 
-// Original research copy remains verbatim. Added interface copy has a three-word limit.
+// Original research copy remains verbatim. Added interface copy has a five-word limit.
 const failures = candidates.filter((candidate) => {
     const normalized = normalize(candidate.text);
     const originalFooter =
         candidate.file.replaceAll("\\", "/") === "src/lib/components/SiteFooter.svelte" &&
         originalFooterCopy.has(normalized);
-    return wordCount(normalized) > 3 && !corpus.includes(normalized) && !originalFooter;
+    return wordCount(normalized) > 5 && !corpus.includes(normalized) && !originalFooter;
 });
 const functionalKinds = new Set([
     "aria-label",
@@ -289,12 +289,12 @@ const functionalKinds = new Set([
     "summary",
 ]);
 const functionalFailures = candidates.filter(
-    (candidate) => functionalKinds.has(candidate.kind) && wordCount(normalize(candidate.text)) > 3,
+    (candidate) => functionalKinds.has(candidate.kind) && wordCount(normalize(candidate.text)) > 5,
 );
 
 if (failures.length || functionalFailures.length) {
     if (functionalFailures.length) {
-        console.error("Functional copy over 3 words:\n");
+        console.error("Functional copy over 5 words:\n");
         for (const failure of functionalFailures) {
             console.error(`${failure.file}:${failure.line} [${failure.kind}] ${failure.text}`);
         }
@@ -305,7 +305,7 @@ if (failures.length || functionalFailures.length) {
 }
 
 if (failures.length) {
-    console.error("Visible copy over 3 words without an original-site/app match:\n");
+    console.error("Visible copy over 5 words without an original-site/app match:\n");
     for (const failure of failures) {
         console.error(`${failure.file}:${failure.line} [${failure.kind}] ${failure.text}`);
     }

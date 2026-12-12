@@ -1,9 +1,9 @@
 # Dutch Textile Trade
 
 A modern, local-first remake of the Dutch Textile Trade research website. The new SvelteKit front
-end brings the project narrative, textile glossary, image archive, downloadable data, and four
-redesigned research applications into one responsive site. The original R Shiny applications remain
-in the repository for reference.
+end brings the project narrative, textile glossary, image archive, downloadable data, and redesigned
+research applications into one responsive site. The original R Shiny applications remain in the
+repository for reference.
 
 ## Run locally
 
@@ -32,7 +32,9 @@ Useful commands:
 
 ```sh
 bun run check       # TypeScript and Svelte diagnostics
-bun run audit:copy  # Original content and three-word interface copy
+bun run audit:copy  # Original content and five-word interface copy
+bun run audit:atlas # Verify Atlas coverage, routes, and exports
+bun run audit:atlas-selection # Verify filters, dates, and comparison measures
 bun run audit:data  # Verify canonical data, calculations, and parser
 bun run build       # Generate the static site in build/
 bun run audit:site  # Verify local links and assets after building
@@ -60,13 +62,14 @@ and `pictures/`, so the legacy data is not duplicated. The social sharing image 
 Published project copy was imported from [dutchtextiletrade.org](https://dutchtextiletrade.org/) and
 retained under the project's stated CC BY-NC-SA 4.0 license. Original prose, captions, and research
 data stay authoritative. Do not add decorative copy; new functional labels must contain no more than
-three words. Run `bun run audit:copy` after changing interface text.
+five words. Run `bun run audit:copy` after changing interface text.
 
 The main research applications are:
 
 - `/map/` — route map, ranked journeys, filters, and export
 - `/values/` — unit-aware cohort comparison
 - `/swatches/` — visual search, details, and side-by-side comparison
+- `/atlas/` — textile images, essays, mapped routes, records by year, and comparisons
 - `/explore/` — the complete chart, route, and record workbench
 
 The interactive map uses OpenFreeMap's Natural Earth raster tiles. If OpenFreeMap cannot be loaded,
@@ -74,16 +77,124 @@ the map presents a retry control instead of substituting a different map.
 
 ## Design experiments
 
-Use **Feel** in the header (inside the menu on phones) to compare **Editorial**, **Gallery**,
-**Immersive**, and **Folio**. The choice persists locally and is shareable through the `feel` URL
-parameter. Filters and application state stay in place when switching. [DESIGN.md](DESIGN.md)
-documents the museum research, shared tokens, layout recipes, and how to add another feel.
+Use **Feel** in the header at any screen size. Editorial expands one sample among five strips.
+Gallery lays out all five complete plates. Immersive fills the opening with one textile. **Studio**
+puts a named swatch index and trade counts beside the artwork. On narrow screens, choose the textile
+from a dropdown. **Detail crop** toggles between a close-up and the full object. In Atlas, Studio
+shows titles and dates alongside the thumbnails.
+
+The choice persists locally and is shareable through the `feel` URL parameter. Try `/?feel=studio`
+or `/atlas/?feel=studio`. Older Folio links and preferences open Studio. Switching keeps the current
+sample and active filters. Back from an essay restores the glossary search and display mode.
+[DESIGN.md](DESIGN.md) documents the research, layout choices and shared tokens.
+
+Under **Feel → Color mode**, choose **Light** or **Dark** for any layout. **System** follows your
+device and is the default. Your color choice carries across pages and tabs on this browser and stays
+out of shared links.
 
 Long filters support type-to-search and checkbox selection. Image listings retain natural aspect
 ratios. Original annotation notes select their image regions. Research apps export filtered CSVs and
 labelled PNGs; swatch comparisons export the selected original images with their metadata. Downloads
 have descriptive dated filenames. Old project links and the primary sources workbook are local;
 collection, archive, and publication links retain their external destinations.
+
+## Homepage sample book
+
+Use the sample controls or the arrow keys to select a textile. Its name opens the essay. Select the
+active image or its title to see the original, date, credit, caption and collection links. The chart
+counts trade records for that textile. Use arrow keys and Enter to open a year in Atlas. On small
+screens, choose a year and use **View routes**. Back restores the sample and selected year.
+
+The sample book uses the existing catalogue files listed in `src/routes/+page.server.ts`. The static
+page contains the five object descriptions and yearly summaries. Trade rows stay in the research
+applications.
+
+## Atlas
+
+`/atlas/` connects all 31,897 trade records, 315 archive images, and the glossary’s 131 images in
+one textile-focused workspace. The textile index includes entries without images or trade records.
+Image inspection retains original proportions, credits, captions, and annotation coordinates.
+Company, route, and year selections narrow the same record set; source records can be pinned and
+exported. Collection images remain associated with their documented textile, not with a specific
+shipment or selected trade date.
+
+Trade grouping uses the glossary’s explicit `dataTerms`. Image connections use exact normalized
+names and documented glossary aliases; other names retain their own entries. The URL preserves
+textile, image, company, date range, route, attributes, comparisons, and Feel. Pins are stored
+locally when storage is available. The initial page carries only the first textile’s records; other
+textiles use individually prerendered JSON files, cached after selection.
+
+The local basemap is Natural Earth’s public-domain
+[110m land data](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson),
+retrieved September 27, 2026. Routes are schematic connections between the existing representative
+regional coordinates. Unmapped routes remain in the route list and record totals.
+
+Run `bun run audit:atlas` to verify complete coverage, declared connections, local image assets,
+route counts, missing values, and CSV round trips.
+
+Atlas opens directly onto the selected textile, its collection images, and routes. Researchers build
+selections using company, route, an inclusive date range and exact recorded attributes. Multiple
+values within one field are combined with OR; different fields are combined with AND. Missing
+attributes remain selectable. Changing textiles or companies preserves the active filters.
+
+Use **From** and **To** for a precise date range, or drag across the timeline. Use the arrow keys to
+move between years and Enter to select one. The count opens matching source rows. When there are no
+matches, use the filters to review or remove individual conditions. Both the drawer and workspace
+show the active selections. **Clear all** also clears the company, route and year.
+
+**Save selection** retains the current scope and image. **Compare** opens up to three selections
+with aligned images, criteria, record counts, sources, routes and timelines. Researchers can choose
+records, quantity totals or median unit prices. Quantity and price summaries always use one explicit
+recorded unit; zero, missing values and other/unknown units are counted separately. Piece sizes can
+vary even when the unit name matches. Shared timeline scales compare source-row counts, not inferred
+trade volume. Every selection opens its source rows and exports the full selected records as CSV.
+
+Drag the divider or select a width beside the image caption. Auto uses the current Feel’s default.
+The map expands from its corner control. Click an image for its complete source and annotations. Use
+the arrow keys to move through the thumbnails. On phones the panes stack.
+
+**Find textile** searches names, aliases, artwork titles, and credits. Narrow the index to entries
+with images, records, or essays. Sort by name or by the number of images or records. Counts in the
+index describe the entire collection. The main record count reflects the current filters.
+
+**By year** shows a row for each route and a column for each year. Company and attribute filters set
+the counts. The grid keeps all years and routes visible for context and highlights the current
+selection. Dark cells have fewer records. Hover or focus for the exact count. Arrow keys move
+between cells and route names. Select a cell to set the route and year together, then use **Selected
+records** to inspect the source rows. Selecting that cell again clears both filters. The URL retains
+this view with `view=years`.
+
+**All textiles** opens the complete corpus from the textile index or Atlas toolbar. Its records load
+only when requested; the 280 canonical textile groups remain disjoint. The same filters, routes,
+timeline, saved selections and CSV exports work across the full corpus.
+
+A measures surface shows quantity, recorded value and median unit price for the selection. Quantity
+and price share an explicit unit. Included, missing and other-unit counts open the exact
+contributing or excluded rows. The adjacent attribute distribution uses the same exact-value facets
+as the drawer; selecting a bar updates the shared scope, while its own field remains available for
+OR selection.
+
+The record ledger supports search, stable sorting and pagination. Quantity and price sort within
+units, with missing values last in either direction. Record details retain all 30 source columns,
+including both years, region codes, suppliers, means of exchange, categories and original modifier
+wording. Timeline years continue to use origin year, falling back to destination year. Source
+records opens the complete corpus with that exact source reference. The source register remains a
+separate download: its identifiers do not match the trade-row references, so no inferred join is
+made.
+
+The image index searches all 446 images, including the visual attributes and catalogue metadata of
+315 archive items. Original uncertainty notes, catalogue geography and origins, alternate titles,
+identifiers and source links remain visible in the inspector. Visual attributes are distinct from
+trade-record modifiers. **Back to results** or Escape returns to the current thumbnail in the same
+search. **Back to comparison** restores the saved selections, measure and units. Previewing a
+comparison image leaves the working filters in place.
+
+Comparison selections persist locally and in the URL. They can be reopened for further exploration.
+Original per-record pins and image annotations remain available. No preset questions, selected
+findings, or fixed research cohorts are included.
+
+Run `bun run audit:atlas-selection` to verify exact filters, matching rules, inclusive dates, saved
+selections and unit-separated measures against the canonical data and boundary fixtures.
 
 ## Updating the website data
 
